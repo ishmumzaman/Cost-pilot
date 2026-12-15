@@ -1,7 +1,7 @@
 # Cost Pilot documentation
 
-**Last organized:** 2026-11-08.  
-**Current research status:** Stage 03 is complete. Professor Wayne's 2026-10-17 feedback defines the next work; that new experimental stage has not been implemented or run.  
+**Last organized:** 2026-11-25.\
+**Current research status:** Stage 05's existing-data follow-up is complete. State 1 has clear reduction-rate evidence; the nine neighbor matches do not show strong excess matching under the two specified references. No new model calls were made. Star experiments and additional probes are deferred. See the [Stage 05 report](reports/2026-11-25-stage-05-neighbor-matching-report.md) and [latest received feedback](updates/2026-11-09-stage-04-feedback.md).\
 **Start here:** Use this page for the research timeline and next steps. Use the [project README](../README.md) for setup, executable commands, and artifact formats.
 
 ## Timeline
@@ -16,21 +16,27 @@ Dates refer to the event documented: experiment execution for reports, preparati
 | 2026-09-23 | 03 | [Need and communication implementation plan](plans/2026-09-23-stage-03-need-communication-implementation.md) | Implemented October 14 |
 | 2026-10-14 | 03 | [Format and communication diagnostics / Update 3](reports/2026-10-14-stage-03-format-communication.md) | Complete: 50 repeated runs, three paired probes, 533 accepted outputs |
 | 2026-10-17 | 03 | [Sent professor update](updates/2026-10-17-stage-03-email.md) | Summary of sent email shown in the user-provided screenshot |
-| 2026-10-17 | 03 → next | [Professor's reply and requested next work](updates/2026-10-17-stage-03-feedback.md) | Received; follow-up pending |
+| 2026-10-17 | 03 → next | [Professor's reply and requested next work](updates/2026-10-17-stage-03-feedback.md) | Received; Stage 04 follow-up complete |
+| 2026-11-08 | 04 | [Format result and repeated communication implementation plan](plans/2026-11-08-stage-04-format-communication-implementation.md) | Complete November 9; both phases executed |
+| 2026-11-08 | 04 | [Standalone format result](reports/2026-11-08-stage-04-format-effect.md) · [Follow-up report](reports/2026-11-08-stage-04-follow-up-report.md) | Historical partial report; primary replay complete, second-model phase then pending |
+| 2026-11-09 | 04 | [Completed follow-up report](reports/2026-11-09-stage-04-follow-up-report.md) · [Extended format result](reports/2026-11-09-stage-04-format-effect.md) · [PDF report](../output/pdf/2026-11-09-stage-04-format-communication-report.pdf) | Complete: 320 measured outputs; 71 tests passed then |
+| 2026-11-09 | 04 | [Sent update summary](updates/2026-11-09-stage-04-email.md) · [Received feedback](updates/2026-11-09-stage-04-feedback.md) | Screenshot documented November 25; defines Stage 05 and defers further calls |
+| 2026-11-25 | 05 | [Existing-data implementation plan](plans/2026-11-25-stage-05-neighbor-matching-implementation.md) · [Neighbor-matching report](reports/2026-11-25-stage-05-neighbor-matching-report.md) · [PDF report](../output/pdf/2026-11-25-stage-05-neighbor-matching-report.pdf) | Complete: zero new calls; 78 tests pass |
 
 The original historical project context is in [the professor correspondence PDF](reference/original-professor-correspondence.pdf). The current documented executable procedure is in [methods](methods.md). The PDF does not include later messages supplied separately in chat.
 
-## Next research work
+## Current findings and next research boundary
 
-The latest [professor feedback](updates/2026-10-17-stage-03-feedback.md) supersedes older plans where their next-step recommendations differ:
+The [November 9 feedback](updates/2026-11-09-stage-04-feedback.md), supplied November 25, supersedes the earlier suggestion to move toward a star campaign. The completed [Stage 05 plan](plans/2026-11-25-stage-05-neighbor-matching-implementation.md) uses only existing evidence:
 
-1. Write the format effect as a standalone result with estimate-matching and dispersion measurements.
-2. Inspect the 16 changed claim pairs and their saved messages, grouped by condition and county, before additional probes.
-3. Run approximately 20 ordinary and 20 stronger-message Round 2 requests from each of the three saved states: 120 requests total, with randomized order and a predefined signed change in A's claim as the outcome.
-4. Run the percentage-estimate diagnostic on a second model, preferably open-weight. A claim that the format contrast generalizes would additionally need a matched dollar-estimate comparison.
-5. Keep the dollar-estimate arm as a comparison; develop subsequent star work around the percentage-estimate arm. Retire the earlier inverse-ordering investigation.
+1. Reanalyzed the three state-level reduction tables. State 1: 14/20 versus 4/20; Fisher p = 0.003641 and three-state Bonferroni sensitivity = 0.010923. States 2 and 3 do not establish an effect by the same test.
+2. Audited 250 paired observations and confirmed nine neighbor matches among the 16 changed claims. Four changed claims also match a nonneighbor, including two matching both sets.
+3. Preserved actual repeated/rounded values and enumerated all 12 labeled rings. Expected matching is 7.33; nine or more occurs with fraction 0.2098 under independent per-run rings and 0.4167 under one fixed ring across runs. These conditional references do not establish causal copying.
+4. Preserved the historical Stage 04 report/PDF, source data and live ledger. All 78 tests and the independent raw-artifact audit pass; no new API spend.
 
-These are recorded requirements, not evidence of completed work. Experimental execution is tracked in the stage report and run manifest.
+The [detailed report](reports/2026-11-25-stage-05-neighbor-matching-report.md) contains the full 16-pair audit, denominators, exact methods and limits.
+
+Do not begin a star experiment or additional probes under this stage. A later study may examine roughly 30 distinct states with few probes per state to learn which contexts are responsive; that design and collection are deferred. The inverse-ordering investigation remains closed.
 
 ## Where things belong
 

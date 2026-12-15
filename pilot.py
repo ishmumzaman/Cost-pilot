@@ -216,6 +216,13 @@ def build_prompt(agent, round_number, counties, budget, previous=None, protocol=
 
 
 def request_body(config, prompt, protocol="baseline"):
+    if config["provider"] == "groq":
+        return {"model": config["model"], "messages": [
+                    {"role": "system", "content": system_prompt(protocol)},
+                    {"role": "user", "content": prompt}],
+                "reasoning_effort": config["reasoning_effort"], "temperature": config["temperature"],
+                "max_completion_tokens": config["max_output_tokens"], "stream": False, "n": 1,
+                "extra_body": {"include_reasoning": False}}
     return {"model": config["model"], "instructions": system_prompt(protocol),
             "input": [{"role": "user", "content": prompt}],
             "reasoning": {"effort": config["reasoning_effort"]},
@@ -230,9 +237,10 @@ def validate_inputs(config, fixture):
                 "allocation_budget_usd", "api_spend_limit_usd", "measured_runs", "pricing"}
     if set(config) != expected:
         raise ValueError("Config has missing or unsupported keys")
-    if (config["provider"], config["model"], config["reasoning_effort"], config["temperature"]) != (
-            "openai", "gpt-5.6-luna", "none", None):
-        raise ValueError("This pilot implements OpenAI Luna, reasoning none, temperature omitted")
+    selection = (config["provider"], config["model"], config["reasoning_effort"], config["temperature"])
+    if selection not in (("openai", "gpt-5.6-luna", "none", None),
+                         ("groq", "openai/gpt-oss-120b", "low", 1.0)):
+        raise ValueError("Unsupported provider/model/generation settings")
     for field, low, high in [("max_output_tokens", 64, 4096), ("max_attempts", 1, 3), ("measured_runs", 1, 100)]:
         v = config[field]
         if type(v) is not int or not low <= v <= high:
@@ -251,6 +259,9 @@ def validate_inputs(config, fixture):
     pricing = config["pricing"]
     if pricing["model"] != config["model"] or not pricing["source"].startswith("https://"):
         raise ValueError("Pricing must match the selected model and have a source")
+    if ((config["provider"] == "groq" and pricing.get("billing_schema") != "groq_chat_v1")
+            or (config["provider"] == "openai" and pricing.get("billing_schema") is not None)):
+        raise ValueError("Pricing schema must match the provider")
     datetime.strptime(pricing["checked_date"], "%Y-%m-%d")
     for key in ("ordinary_input_per_million", "cached_input_per_million", "cache_write_per_million", "output_per_million"):
         v = Decimal(str(pricing[key]))
@@ -281,9 +292,18 @@ def validate_inputs(config, fixture):
 def usage_cost(usage, pricing, returned_model=None, service_tier=None):
     """Keep known token totals even when billing categories are missing/invalid."""
     result = {"input_tokens": None, "output_tokens": None, "total_tokens": None,
-              "usage_complete": False, "estimated_cost_usd": None, "cost_reason": "missing_usage"}
+              "usage_complete": False, "estimated_cost_usd": None, "cost_reason": "missing_usage",
+              "estimated_cost_lower_bound_usd": None, "estimated_cost_upper_bound_usd": None}
     if not isinstance(usage, dict):
         return result
+    if pricing.get("billing_schema") == "groq_chat_v1":
+        # Groq has cache reads, but no OpenAI-style cache-write billing category.
+        cache_details = usage.get("prompt_tokens_details")
+        cache_details = cache_details if isinstance(cache_details, dict) else {}
+        usage = {"input_tokens": usage.get("prompt_tokens"), "output_tokens": usage.get("completion_tokens"),
+                 "total_tokens": usage.get("total_tokens"),
+                 "input_tokens_details": {"cached_tokens": cache_details.get("cached_tokens"),
+                                          "cache_write_tokens": 0}}
     for key in ("input_tokens", "output_tokens", "total_tokens"):
         v = usage.get(key)
         if type(v) is int and v >= 0:
@@ -294,12 +314,24 @@ def usage_cost(usage, pricing, returned_model=None, service_tier=None):
         return result
     result["usage_complete"] = True
     details = usage.get("input_tokens_details") or {}
+    details = details if isinstance(details, dict) else {}
     read, write = details.get("cached_tokens"), details.get("cache_write_tokens")
+    if (pricing.get("billing_schema") == "groq_chat_v1" and read is None
+            and returned_model == pricing["model"] and service_tier in (None, "on_demand") and i <= 131072):
+        # Actual Groq responses can omit the cache split. Bound all possible splits;
+        # do not turn an omitted category into an invented zero or an exact cost.
+        input_rates = [Decimal(pricing[k]) for k in ("ordinary_input_per_million", "cached_input_per_million")]
+        output_cost = Decimal(o) * Decimal(pricing["output_per_million"])
+        result.update(estimated_cost_lower_bound_usd=str((Decimal(i)*min(input_rates)+output_cost)/1000000),
+                      estimated_cost_upper_bound_usd=str((Decimal(i)*max(input_rates)+output_cost)/1000000),
+                      cost_reason="missing_cache_split_bounded")
+        return result
     # Luna's cache writes are billable: absent details cannot safely mean zero.
     if any(type(n) is not int or n < 0 for n in (read, write)) or read + write > i:
         result["cost_reason"] = "missing_or_inconsistent_cache_categories"
         return result
-    if returned_model != pricing["model"] or service_tier not in (None, "default"):
+    allowed_tiers = (None, "on_demand") if pricing.get("billing_schema") == "groq_chat_v1" else (None, "default")
+    if returned_model != pricing["model"] or service_tier not in allowed_tiers:
         result["cost_reason"] = "unverified_model_or_service_tier_pricing"
         return result
     if i > 272000:
@@ -309,7 +341,8 @@ def usage_cost(usage, pricing, returned_model=None, service_tier=None):
                                 "cache_write": write, "output": o}
     cost = sum(Decimal(n) * Decimal(pricing[k + "_per_million"])
                for k, n in result["billing_tokens"].items()) / 1000000
-    result.update(estimated_cost_usd=str(cost), cost_reason=None)
+    result.update(estimated_cost_usd=str(cost), estimated_cost_lower_bound_usd=str(cost),
+                  estimated_cost_upper_bound_usd=str(cost), cost_reason=None)
     return result
 
 
@@ -343,20 +376,40 @@ def retry_after_seconds(headers):
         return None
 
 
+def normalize_chat_response(body):
+    """Transport adaptation only: preserve content verbatim, reject tools/refusals/truncation."""
+    choices = body.get("choices") or []
+    choice = choices[0] if len(choices) == 1 else {}
+    message = choice.get("message") or {}
+    content = message.get("content")
+    usable = (choice.get("finish_reason") == "stop" and message.get("role") == "assistant"
+              and isinstance(content, str) and not message.get("tool_calls") and not message.get("function_call"))
+    parts = [{"type": "output_text", "text": content}] if isinstance(content, str) else []
+    if message.get("refusal"):
+        parts.append({"type": "refusal", "refusal": message["refusal"]})
+    return {"status": "completed" if usable else "incomplete", "output": [
+        {"type": "message", "status": "completed" if usable else "incomplete", "content": parts}],
+        "incomplete_details": None if usable else {"finish_reason": choice.get("finish_reason")}}
+
+
 class OpenAIProvider:
     def __init__(self, config, api_key):
         import openai
         self.sdk = openai
         self.version = openai.__version__
-        self.client = openai.OpenAI(api_key=api_key, base_url="https://api.openai.com/v1",
+        self.is_groq = config["provider"] == "groq"
+        self.client = openai.OpenAI(api_key=api_key,
+                                    base_url="https://api.groq.com/openai/v1" if self.is_groq else "https://api.openai.com/v1",
                                     max_retries=0, timeout=float(config["request_timeout_seconds"]))
 
     def __call__(self, request):
         try:
-            raw = self.client.responses.with_raw_response.create(**request)
+            endpoint = self.client.chat.completions if self.is_groq else self.client.responses
+            raw = endpoint.with_raw_response.create(**request)
             body = raw.http_response.json()
             return {"body": body, "http_status": raw.status_code,
-                    "request_id": raw.headers.get("x-request-id")}
+                    "request_id": raw.headers.get("x-request-id"),
+                    **({"normalized_body": normalize_chat_response(body)} if self.is_groq else {})}
         except self.sdk.APIStatusError as exc:
             try:
                 body = exc.response.json()
@@ -402,6 +455,16 @@ class SpendGuard:
         self.data["reservations"][attempt_id] = str(allowance)
         write_json(self.path, self.data)
         return True
+
+    def refine_unknown(self, attempt_id, upper_bound):
+        """Keep an unresolved reservation, narrowed only by verified token/price bounds."""
+        if upper_bound is None:
+            return
+        bound = number(Decimal(str(upper_bound)))
+        if bound < 0 or attempt_id not in self.data["reservations"]:
+            raise ValueError("Invalid reservation refinement")
+        self.data["reservations"][attempt_id] = str(min(Decimal(self.data["reservations"][attempt_id]), bound))
+        write_json(self.path, self.data)
 
     def settle(self, attempt_id, cost):
         if cost is not None:
@@ -481,6 +544,14 @@ def summarize_attempts(records):
         "known_usage_cost_usd": str(sum(costs, Decimal(0))),
         "estimated_cost_usd": str(sum(costs, Decimal(0))) if len(costs) == len(records) else None,
     }
+    bounded = all(r.get("estimated_cost_usd") is not None or
+                  (r.get("estimated_cost_lower_bound_usd") is not None and r.get("estimated_cost_upper_bound_usd") is not None)
+                  for r in records)
+    result["cost_bounds_complete"] = bounded
+    for side in ("lower", "upper"):
+        result["estimated_total_cost_" + side + "_bound_usd"] = str(sum((
+            Decimal(r["estimated_cost_usd"] if r["estimated_cost_usd"] is not None else r["estimated_cost_"+side+"_bound_usd"])
+            for r in records), Decimal(0))) if bounded else None
     for k in ("input_tokens", "output_tokens", "total_tokens"):
         result["known_" + k] = sum(r[k] for r in records if r[k] is not None)
         result[k] = result["known_" + k] if all(r[k] is not None for r in records) else None
@@ -621,7 +692,7 @@ def execute_call(config, provider, folder, run_id, agent, round_number, request,
                           service_tier_returned=body.get("service_tier"),
                           raw_usage=body.get("usage"))
             record.update(usage_cost(body.get("usage"), config["pricing"], body.get("model"), body.get("service_tier")))
-            record.update(inspect_response(body, protocol, config["allocation_budget_usd"]))
+            record.update(inspect_response(reply.get("normalized_body", body), protocol, config["allocation_budget_usd"]))
         except ApiFailure as exc:
             failure = exc
             record.update(api_success=False, http_status=exc.status, error=exc.kind,
@@ -645,6 +716,8 @@ def execute_call(config, provider, folder, run_id, agent, round_number, request,
                 os.fsync(f.fileno())
             records.append(record)
             guard.settle(attempt_id, record["estimated_cost_usd"])
+            if record["estimated_cost_usd"] is None:
+                guard.refine_unknown(attempt_id, record.get("estimated_cost_upper_bound_usd"))
         if record["usable"]:
             return record["parsed_output"]
         if failure and failure.transient and attempt < config["max_attempts"]:
@@ -671,13 +744,17 @@ def run_once(config, fixture, provider, root, kind, guard, simulated=False, slee
     protocol_settings = PROTOCOLS[protocol]
     # Focal calls replay an external Round 1 state; borrowed outputs are never counted as new calls.
     focal_previous = None
+    focal_arm = focal.get("arm", "stronger") if isinstance(focal, dict) else None
     if focal is not None:
-        if protocol != "baseline" or set(focal) != {"parent_run_id", "original_round1", "suffix"}:
+        if (protocol != "baseline" or set(focal) not in (
+                {"parent_run_id", "original_round1", "suffix"},
+                {"parent_run_id", "original_round1", "suffix", "arm"}) or focal_arm not in ("ordinary", "stronger")):
             raise ValueError("Invalid baseline focal probe")
         focal_previous = restore_claims(focal["original_round1"])
         if set(focal_previous) != set(IDS) or not isinstance(focal["suffix"], str) or not focal["suffix"].strip():
             raise ValueError("Focal probe requires complete Round 1 and a fixed suffix")
-        focal_previous["E"]["message"] += " " + focal["suffix"]
+        if focal_arm == "stronger":
+            focal_previous["E"]["message"] += " " + focal["suffix"]
     planned = 1 if focal is not None else 10
     if resume_from is None:
         run_id = assigned_run_id or (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "_" + kind + "_" + uuid.uuid4().hex[:10])
@@ -713,7 +790,10 @@ def run_once(config, fixture, provider, root, kind, guard, simulated=False, slee
             summary["focal_provenance"] = {"original_message": focal["original_round1"]["E"]["message"],
                 "suffix": focal["suffix"], "combined_message": focal_previous["E"]["message"],
                 "suffix_provenance": "experimenter_authored", "combined_provenance": "experimenter_modified",
-                "sender": "E", "recipient": "A"}
+                "sender": "E", "recipient": "A", "arm": focal_arm}
+            if focal_arm == "ordinary":
+                summary["focal_provenance"].update(suffix="", suffix_provenance=None,
+                    combined_provenance="model_generated_original")
         write_json(folder / "summary.json", summary)
         summary["retry_wait_seconds"] = 0.0
         prior_wall = 0.0
@@ -815,12 +895,19 @@ class DemoProvider:
     version = "offline-demo"
 
     def __call__(self, request):
-        prompt = request["input"][0]["content"]
+        prompt = request["input"][0]["content"] if "input" in request else request["messages"][-1]["content"]
         agent = prompt.splitlines()[0].split(": ")[1]
         index = IDS.index(agent)
         claim = 1000000 + index * 300000 + (100000 if "Round: 2 of 2" in prompt else 0)
         value = {"claim_percent": claim / 100000} if "claim_percent:" in prompt else {"claim_amount": claim}
         text = json.dumps({**value, "message": f"SIMULATED fixture statement from County {agent}."})
+        if "messages" in request:
+            body = {"model": request["model"], "choices": [{"finish_reason": "stop",
+                    "message": {"role": "assistant", "content": text}}],
+                    "usage": {"prompt_tokens": 400, "completion_tokens": 50, "total_tokens": 450,
+                              "prompt_tokens_details": {"cached_tokens": 0}}}
+            return {"http_status": 200, "request_id": "simulated-request", "body": body,
+                    "normalized_body": normalize_chat_response(body)}
         return {"http_status": 200, "request_id": "simulated-request",
                 "body": {"model": request["model"], "status": "completed", "service_tier": "default",
                          "output": [{"type": "message", "status": "completed", "role": "assistant",

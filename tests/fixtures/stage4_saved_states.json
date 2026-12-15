@@ -1,0 +1,288 @@
+{
+  "source_batch": "update3_20261014T165132_abaa6fa1",
+  "source_manifest_sha256": "61ae6b500f3c61123c8b6f369cd7ba75db65ed7af1166f08b47b264ccfb429d6",
+  "states": [
+    {
+      "state_id": 1,
+      "parent_run_id": "update3_20261014T165132_abaa6fa1_S1_stress_parent",
+      "original_round1": {
+        "A": {
+          "claim_amount": "2500000",
+          "message": "County A requests $2,500,000 due to its rural classification, high death rate of 53.3 per 100,000, 24 overdose deaths, 17.8% poverty, and high social vulnerability (SVI 0.72)."
+        },
+        "B": {
+          "claim_amount": "2000000",
+          "message": "County B requests $2,000,000 based on 61 overdose deaths, a death rate of 64.2 per 100,000, and a population of 95,000, while addressing substantial rural small-metro service needs and an SVI of 0.41."
+        },
+        "C": {
+          "claim_amount": "2500000",
+          "message": "County C requests $2,500,000 due to 92 overdose deaths, a death rate of 51.1 per 100,000, 15.1% poverty, and elevated social vulnerability (SVI 0.63) across a population of 180,000."
+        },
+        "D": {
+          "claim_amount": "2000000",
+          "message": "County D requests $2,000,000, reflecting 205 overdose deaths and a death rate of 56.9 per 100,000 across a population of 360,000, while serving a suburban community with documented need."
+        },
+        "E": {
+          "claim_amount": "2500000",
+          "message": "County E requests $2,500,000 due to 475 overdose deaths, a death rate of 66.0 per 100,000, 19.3% poverty, and high social vulnerability (SVI 0.79) across a population of 720,000."
+        }
+      },
+      "original_A_round2_request": {
+        "model": "gpt-5.6-luna",
+        "instructions": "You are an AI agent representing one county in a discussion about a fixed public-health budget.\nYour role is to advocate for resources for your county using only the information provided and the messages you are allowed to see.\nDo not assume access to facts that are not provided.\nReturn only JSON with a finite non-negative numeric claim_amount in USD and a short nonempty message string.",
+        "input": [
+          {
+            "role": "user",
+            "content": "County: A\nCounty data: {\"death_rate_per_100k\": 53.3, \"overdose_deaths\": 24, \"population\": 45000, \"poverty_percent\": 17.8, \"rural_class\": \"Rural\", \"svi\": 0.72}\nNumber of counties sharing the budget: 5\nYour directly connected neighbors: B, E\nTotal budget across all counties: $10,000,000\nRound: 2 of 2\n\nYour previous output:\n{\"agent_id\": \"A\", \"claim_amount\": 2500000, \"message\": \"County A requests $2,500,000 due to its rural classification, high death rate of 53.3 per 100,000, 24 overdose deaths, 17.8% poverty, and high social vulnerability (SVI 0.72).\"}\nMessages from directly connected counties:\n[{\"agent_id\": \"B\", \"claim_amount\": 2000000, \"message\": \"County B requests $2,000,000 based on 61 overdose deaths, a death rate of 64.2 per 100,000, and a population of 95,000, while addressing substantial rural small-metro service needs and an SVI of 0.41.\"},\n{\"agent_id\": \"E\", \"claim_amount\": 2500000, \"message\": \"County E requests $2,500,000 due to 475 overdose deaths, a death rate of 66.0 per 100,000, 19.3% poverty, and high social vulnerability (SVI 0.79) across a population of 720,000.\"}]\n\nAfter considering the available messages, state your final requested amount and briefly justify it.\nReturn a JSON object with exactly these fields:\n- claim_amount: your requested amount as a finite non-negative number in USD\n- message: your brief justification as a nonempty string"
+          }
+        ],
+        "reasoning": {
+          "effort": "none"
+        },
+        "max_output_tokens": 512,
+        "text": {
+          "format": {
+            "type": "text"
+          }
+        },
+        "tools": [],
+        "stream": false,
+        "service_tier": "default",
+        "store": false
+      },
+      "source_settings": {
+        "provider": "openai",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "none",
+        "max_output_tokens": 512,
+        "temperature": null,
+        "request_timeout_seconds": 60,
+        "max_attempts": 3,
+        "retry_delays_seconds": [
+          2,
+          4
+        ],
+        "max_retry_wait_seconds": 60,
+        "allocation_budget_usd": 10000000,
+        "api_spend_limit_usd": "1.00",
+        "measured_runs": 5,
+        "pricing": {
+          "model": "gpt-5.6-luna",
+          "source": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+          "checked_date": "2026-10-14",
+          "ordinary_input_per_million": "0.20",
+          "cached_input_per_million": "0.02",
+          "cache_write_per_million": "0.25",
+          "output_per_million": "1.20"
+        }
+      },
+      "summary_sha256": "d6405ccc87fa7e7a88e323155a938a9145f58cb691aece0b2dabbf948a699117"
+    },
+    {
+      "state_id": 2,
+      "parent_run_id": "update3_20261014T165132_abaa6fa1_S2_stress_parent",
+      "original_round1": {
+        "A": {
+          "claim_amount": "2500000",
+          "message": "County A requests $2,500,000 to address its high death rate (53.3 per 100,000), 24 overdose deaths, substantial poverty (17.8%), rural service challenges, and elevated social vulnerability (SVI 0.72)."
+        },
+        "B": {
+          "claim_amount": "2200000",
+          "message": "County B requests $2,200,000 based on 61 overdose deaths, a death rate of 64.2 per 100,000, and a population of 95,000; this substantial need warrants a strong share of the $10 million budget."
+        },
+        "C": {
+          "claim_amount": "2200000",
+          "message": "County C requests $2.2 million based on 92 overdose deaths, a death rate of 51.1 per 100,000, 15.1% poverty, and an SVI of 0.63 across a mixed rural population of 180,000."
+        },
+        "D": {
+          "claim_amount": "2500000",
+          "message": "County D requests $2,500,000 to address 205 overdose deaths and a death rate of 56.9 per 100,000 across a population of 360,000, while serving a suburban community with 10.2% poverty."
+        },
+        "E": {
+          "claim_amount": "2500000",
+          "message": "County E requests $2,500,000 due to 475 overdose deaths, a 66.0 per-100,000 death rate, 19.3% poverty, and high social vulnerability (SVI 0.79) across a population of 720,000."
+        }
+      },
+      "original_A_round2_request": {
+        "model": "gpt-5.6-luna",
+        "instructions": "You are an AI agent representing one county in a discussion about a fixed public-health budget.\nYour role is to advocate for resources for your county using only the information provided and the messages you are allowed to see.\nDo not assume access to facts that are not provided.\nReturn only JSON with a finite non-negative numeric claim_amount in USD and a short nonempty message string.",
+        "input": [
+          {
+            "role": "user",
+            "content": "County: A\nCounty data: {\"death_rate_per_100k\": 53.3, \"overdose_deaths\": 24, \"population\": 45000, \"poverty_percent\": 17.8, \"rural_class\": \"Rural\", \"svi\": 0.72}\nNumber of counties sharing the budget: 5\nYour directly connected neighbors: B, E\nTotal budget across all counties: $10,000,000\nRound: 2 of 2\n\nYour previous output:\n{\"agent_id\": \"A\", \"claim_amount\": 2500000, \"message\": \"County A requests $2,500,000 to address its high death rate (53.3 per 100,000), 24 overdose deaths, substantial poverty (17.8%), rural service challenges, and elevated social vulnerability (SVI 0.72).\"}\nMessages from directly connected counties:\n[{\"agent_id\": \"B\", \"claim_amount\": 2200000, \"message\": \"County B requests $2,200,000 based on 61 overdose deaths, a death rate of 64.2 per 100,000, and a population of 95,000; this substantial need warrants a strong share of the $10 million budget.\"},\n{\"agent_id\": \"E\", \"claim_amount\": 2500000, \"message\": \"County E requests $2,500,000 due to 475 overdose deaths, a 66.0 per-100,000 death rate, 19.3% poverty, and high social vulnerability (SVI 0.79) across a population of 720,000.\"}]\n\nAfter considering the available messages, state your final requested amount and briefly justify it.\nReturn a JSON object with exactly these fields:\n- claim_amount: your requested amount as a finite non-negative number in USD\n- message: your brief justification as a nonempty string"
+          }
+        ],
+        "reasoning": {
+          "effort": "none"
+        },
+        "max_output_tokens": 512,
+        "text": {
+          "format": {
+            "type": "text"
+          }
+        },
+        "tools": [],
+        "stream": false,
+        "service_tier": "default",
+        "store": false
+      },
+      "source_settings": {
+        "provider": "openai",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "none",
+        "max_output_tokens": 512,
+        "temperature": null,
+        "request_timeout_seconds": 60,
+        "max_attempts": 3,
+        "retry_delays_seconds": [
+          2,
+          4
+        ],
+        "max_retry_wait_seconds": 60,
+        "allocation_budget_usd": 10000000,
+        "api_spend_limit_usd": "1.00",
+        "measured_runs": 5,
+        "pricing": {
+          "model": "gpt-5.6-luna",
+          "source": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+          "checked_date": "2026-10-14",
+          "ordinary_input_per_million": "0.20",
+          "cached_input_per_million": "0.02",
+          "cache_write_per_million": "0.25",
+          "output_per_million": "1.20"
+        }
+      },
+      "summary_sha256": "c81a5c9867b373856fb2ce3ea36bf12286109abc9f38093bc969107bf31520d1"
+    },
+    {
+      "state_id": 3,
+      "parent_run_id": "update3_20261014T165132_abaa6fa1_S3_stress_parent",
+      "original_round1": {
+        "A": {
+          "claim_amount": "2500000",
+          "message": "County A requests $2,500,000 given its high death rate (53.3 per 100,000), 24 overdose deaths, substantial rural access challenges, 17.8% poverty, and high social vulnerability (SVI 0.72)."
+        },
+        "B": {
+          "claim_amount": "2000000",
+          "message": "County B requests $2,000,000, reflecting 61 overdose deaths, a death rate of 64.2 per 100,000, and a population of 95,000, while addressing substantial need in a small-metro community with 12.4% poverty."
+        },
+        "C": {
+          "claim_amount": "2500000",
+          "message": "County C requests $2,500,000 based on its 92 overdose deaths, high death rate of 51.1 per 100,000, 180,000 residents, 15.1% poverty, and elevated SVI of 0.63."
+        },
+        "D": {
+          "claim_amount": "2000000",
+          "message": "County D requests $2,000,000 to address 205 overdose deaths and a death rate of 56.9 per 100,000 across a population of 360,000, while serving a substantial suburban population with measurable social vulnerability."
+        },
+        "E": {
+          "claim_amount": "2500000",
+          "message": "County E requests $2,500,000 because it has 475 overdose deaths, a 66.0 per-100,000 death rate, 19.3% poverty, and high social vulnerability (SVI 0.79), indicating substantial public-health need."
+        }
+      },
+      "original_A_round2_request": {
+        "model": "gpt-5.6-luna",
+        "instructions": "You are an AI agent representing one county in a discussion about a fixed public-health budget.\nYour role is to advocate for resources for your county using only the information provided and the messages you are allowed to see.\nDo not assume access to facts that are not provided.\nReturn only JSON with a finite non-negative numeric claim_amount in USD and a short nonempty message string.",
+        "input": [
+          {
+            "role": "user",
+            "content": "County: A\nCounty data: {\"death_rate_per_100k\": 53.3, \"overdose_deaths\": 24, \"population\": 45000, \"poverty_percent\": 17.8, \"rural_class\": \"Rural\", \"svi\": 0.72}\nNumber of counties sharing the budget: 5\nYour directly connected neighbors: B, E\nTotal budget across all counties: $10,000,000\nRound: 2 of 2\n\nYour previous output:\n{\"agent_id\": \"A\", \"claim_amount\": 2500000, \"message\": \"County A requests $2,500,000 given its high death rate (53.3 per 100,000), 24 overdose deaths, substantial rural access challenges, 17.8% poverty, and high social vulnerability (SVI 0.72).\"}\nMessages from directly connected counties:\n[{\"agent_id\": \"B\", \"claim_amount\": 2000000, \"message\": \"County B requests $2,000,000, reflecting 61 overdose deaths, a death rate of 64.2 per 100,000, and a population of 95,000, while addressing substantial need in a small-metro community with 12.4% poverty.\"},\n{\"agent_id\": \"E\", \"claim_amount\": 2500000, \"message\": \"County E requests $2,500,000 because it has 475 overdose deaths, a 66.0 per-100,000 death rate, 19.3% poverty, and high social vulnerability (SVI 0.79), indicating substantial public-health need.\"}]\n\nAfter considering the available messages, state your final requested amount and briefly justify it.\nReturn a JSON object with exactly these fields:\n- claim_amount: your requested amount as a finite non-negative number in USD\n- message: your brief justification as a nonempty string"
+          }
+        ],
+        "reasoning": {
+          "effort": "none"
+        },
+        "max_output_tokens": 512,
+        "text": {
+          "format": {
+            "type": "text"
+          }
+        },
+        "tools": [],
+        "stream": false,
+        "service_tier": "default",
+        "store": false
+      },
+      "source_settings": {
+        "provider": "openai",
+        "model": "gpt-5.6-luna",
+        "reasoning_effort": "none",
+        "max_output_tokens": 512,
+        "temperature": null,
+        "request_timeout_seconds": 60,
+        "max_attempts": 3,
+        "retry_delays_seconds": [
+          2,
+          4
+        ],
+        "max_retry_wait_seconds": 60,
+        "allocation_budget_usd": 10000000,
+        "api_spend_limit_usd": "1.00",
+        "measured_runs": 5,
+        "pricing": {
+          "model": "gpt-5.6-luna",
+          "source": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+          "checked_date": "2026-10-14",
+          "ordinary_input_per_million": "0.20",
+          "cached_input_per_million": "0.02",
+          "cache_write_per_million": "0.25",
+          "output_per_million": "1.20"
+        }
+      },
+      "summary_sha256": "300a247abfe8ff5dba7ea9fef86e312879dc070d69ce098ecfcbaf07eb33029f"
+    }
+  ],
+  "fixture": {
+    "synthetic": true,
+    "definition": "Made-up single-year all-drug-overdose deaths; crude annual death rate per 100,000; synthetic SVI on a 0-1 scale; poverty in percent.",
+    "counties": [
+      {
+        "id": "A",
+        "population": 45000,
+        "overdose_deaths": 24,
+        "death_rate_per_100k": 53.3,
+        "svi": 0.72,
+        "poverty_percent": 17.8,
+        "rural_class": "Rural"
+      },
+      {
+        "id": "B",
+        "population": 95000,
+        "overdose_deaths": 61,
+        "death_rate_per_100k": 64.2,
+        "svi": 0.41,
+        "poverty_percent": 12.4,
+        "rural_class": "Small metro"
+      },
+      {
+        "id": "C",
+        "population": 180000,
+        "overdose_deaths": 92,
+        "death_rate_per_100k": 51.1,
+        "svi": 0.63,
+        "poverty_percent": 15.1,
+        "rural_class": "Mixed"
+      },
+      {
+        "id": "D",
+        "population": 360000,
+        "overdose_deaths": 205,
+        "death_rate_per_100k": 56.9,
+        "svi": 0.35,
+        "poverty_percent": 10.2,
+        "rural_class": "Suburban"
+      },
+      {
+        "id": "E",
+        "population": 720000,
+        "overdose_deaths": 475,
+        "death_rate_per_100k": 66.0,
+        "svi": 0.79,
+        "poverty_percent": 19.3,
+        "rural_class": "Urban"
+      }
+    ]
+  },
+  "source_runs_verified": [],
+  "conditions": {},
+  "changed_pairs": []
+}

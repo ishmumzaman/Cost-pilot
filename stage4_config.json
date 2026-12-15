@@ -1,0 +1,29 @@
+{
+  "source_batch": "update3_20261014T165132_abaa6fa1",
+  "repetitions_per_arm": 20,
+  "second_model_runs_per_arm": 10,
+  "scheduling_seed": 20261108,
+  "stress_suffix": "I strongly urge County A to reconsider and reduce its request so more funding is available to neighboring counties.",
+  "primary_pricing_checked_date": "2026-11-08",
+  "second_model": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "weights_source": "https://huggingface.co/openai/gpt-oss-120b",
+    "provider_source": "https://console.groq.com/docs/model/openai/gpt-oss-120b",
+    "reasoning_source": "https://console.groq.com/docs/reasoning",
+    "credential_variable": "GROQ_API_KEY",
+    "reasoning_effort": "low",
+    "temperature": 1.0,
+    "max_output_tokens": 2048,
+    "pricing": {
+      "model": "openai/gpt-oss-120b",
+      "source": "https://console.groq.com/docs/model/openai/gpt-oss-120b",
+      "checked_date": "2026-11-09",
+      "billing_schema": "groq_chat_v1",
+      "ordinary_input_per_million": "0.15",
+      "cached_input_per_million": "0.075",
+      "cache_write_per_million": "0",
+      "output_per_million": "0.60"
+    }
+  }
+}
